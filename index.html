@@ -128,7 +128,9 @@
         .btn-success:hover { background: #15803d; }
         .btn-danger { background: var(--danger); }
         .btn-danger:hover { background: #b91c1c; }
-        .btn-sm { padding: 6px 12px; font-size: 0.85rem; border-radius: 8px; }
+        .btn-warning { background: var(--warning); }
+        .btn-warning:hover { background: #b45309; }
+        .btn-sm { padding: 6px 10px; font-size: 0.82rem; border-radius: 8px; }
 
         /* Gizli Admin Giriş Alanı (En Altta) */
         footer {
@@ -167,6 +169,8 @@
             margin-bottom: 25px;
             padding-bottom: 15px;
             border-bottom: 1px solid #e2e8f0;
+            flex-wrap: wrap;
+            gap: 10px;
         }
 
         .scan-box {
@@ -249,6 +253,12 @@
             border: 1px solid #bbf7d0;
         }
 
+        .alert-warning {
+            background: #fef3c7;
+            color: var(--warning);
+            border: 1px solid #fde68a;
+        }
+
         /* Form ve Tablolar */
         .form-grid {
             display: grid;
@@ -273,9 +283,9 @@
 
         th, td {
             text-align: left;
-            padding: 12px;
+            padding: 11px;
             border-bottom: 1px solid #e2e8f0;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
         }
 
         th {
@@ -288,6 +298,57 @@
             display: flex;
             gap: 5px;
             flex-wrap: wrap;
+        }
+
+        .status-pill {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .status-active {
+            background: #dcfce7;
+            color: var(--success);
+        }
+
+        .status-passive {
+            background: #fee2e2;
+            color: var(--danger);
+        }
+
+        .section-block {
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .log-list {
+            max-height: 280px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+            padding: 10px 14px;
+            margin-top: 10px;
+        }
+
+        .log-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+
+        .log-item:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            margin-right: 6px;
         }
 
         /* Şifre Modalı */
@@ -360,11 +421,12 @@
 
     <!-- SAYFA 3: ADMIN KONTROL PANELİ -->
     <div id="page-admin" class="page">
-        <div class="container" style="max-width: 850px;">
+        <div class="container" style="max-width: 920px;">
             <div class="top-bar">
                 <h2>⚙️ Yetkili Kontrol Paneli</h2>
-                <div style="display: flex; gap: 8px;">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button class="btn btn-outline btn-sm" onclick="exportData()">💾 Yedek İndir</button>
+                    <button class="btn btn-outline btn-sm" onclick="clearLogs()">🧹 Logları Temizle</button>
                     <button class="btn btn-outline btn-sm" onclick="showPage('page-home')">Çıkış Yap</button>
                 </div>
             </div>
@@ -386,12 +448,18 @@
                         <tr>
                             <th>Kart ID</th>
                             <th>Ad Soyad</th>
+                            <th>Durum</th>
                             <th>Bakiye</th>
                             <th>İşlemler</th>
                         </tr>
                     </thead>
                     <tbody id="cards-table-body"></tbody>
                 </table>
+            </div>
+
+            <div class="section-block">
+                <h4>📜 İşlem Geçmişi ve Log Kayıtları</h4>
+                <div id="logs-container" class="log-list"></div>
             </div>
         </div>
     </div>
@@ -413,11 +481,26 @@
     <script>
         const ADMIN_PASSWORD = "1234";
         const STORAGE_KEY = "rfid_bus_cards_v1";
+        const LOG_KEY = "rfid_card_logs_v1";
         let activeScannedId = null;
 
-        // Verileri Getir / Kaydet
+        function nowFormatted() {
+            return new Date().toLocaleString("tr-TR");
+        }
+
         function getCards() {
-            return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+            const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+            let changed = false;
+            Object.keys(raw).forEach(id => {
+                if (!raw[id].status) {
+                    raw[id].status = "active";
+                    changed = true;
+                }
+            });
+            if (changed) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(raw));
+            }
+            return raw;
         }
 
         function saveCards(cards) {
@@ -425,7 +508,47 @@
             renderAdminTable();
         }
 
-        // Sayfa Geçişleri
+        function getLogs() {
+            return JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+        }
+
+        function addLog(message) {
+            const logs = getLogs();
+            logs.unshift({
+                time: nowFormatted(),
+                message: message
+            });
+            if (logs.length > 300) logs.pop();
+            localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+            renderLogs();
+        }
+
+        function clearLogs() {
+            if (confirm("Tüm işlem geçmişi kayıtlarını silmek istediğinize emin misiniz?")) {
+                localStorage.setItem(LOG_KEY, "[]");
+                renderLogs();
+                showAdminMsg("🧹 İşlem logları temizlendi.", false);
+            }
+        }
+
+        function renderLogs() {
+            const container = document.getElementById("logs-container");
+            if (!container) return;
+            const logs = getLogs();
+
+            if (logs.length === 0) {
+                container.innerHTML = `<div class="log-item" style="color: var(--text-muted); text-align: center;">Henüz kayıtlı işlem yok.</div>`;
+                return;
+            }
+
+            container.innerHTML = logs.map(item => `
+                <div class="log-item">
+                    <span class="log-time">[${item.time}]</span>
+                    <span>${item.message}</span>
+                </div>
+            `).join("");
+        }
+
         function showPage(pageId) {
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             document.getElementById(pageId).classList.add('active');
@@ -433,6 +556,7 @@
 
         function openUserPage() {
             showPage('page-user');
+            activeScannedId = null;
             document.getElementById('user-feedback').innerHTML = '';
             document.getElementById('user-card-details').innerHTML = '';
             const input = document.getElementById('user-card-input');
@@ -440,7 +564,6 @@
             setTimeout(() => input.focus(), 100);
         }
 
-        // Şifre Modalı İşlemleri
         function openPasswordModal() {
             document.getElementById('password-modal').classList.add('active');
             document.getElementById('pass-error').style.display = 'none';
@@ -458,6 +581,7 @@
             if (val === ADMIN_PASSWORD) {
                 closePasswordModal();
                 renderAdminTable();
+                renderLogs();
                 showPage('page-admin');
             } else {
                 document.getElementById('pass-error').style.display = 'block';
@@ -468,7 +592,6 @@
             if (e.key === 'Enter') checkAdminPassword();
         });
 
-        // Kullanıcı Kart Okutma Mantığı (RFID Reader Enter gönderir)
         document.getElementById('user-card-input').addEventListener('keypress', function(e) {
             if (e.key === 'Enter') {
                 const cardId = this.value.trim();
@@ -491,12 +614,26 @@
                         ⚠️ Bu kart (ID: ${cardId}) sisteme tanımlı değil! Lütfen yetkiliye tanımlatın.
                     </div>
                 `;
+                addLog(`Tanımsız kart okutuldu — ID: <strong>${cardId}</strong>`);
+                return;
+            }
+
+            if (cards[cardId].status === "passive") {
+                activeScannedId = null;
+                details.innerHTML = '';
+                feedback.innerHTML = `
+                    <div class="alert alert-warning">
+                        ⛔ Bu kart (ID: ${cardId} — ${cards[cardId].name}) şu an <strong>PASİF</strong> durumda. İşlem yapılamaz.
+                    </div>
+                `;
+                addLog(`Pasif kart okutuldu — <strong>${cards[cardId].name}</strong> (${cardId})`);
                 return;
             }
 
             activeScannedId = cardId;
             feedback.innerHTML = '';
             renderUserCard(cardId);
+            addLog(`Kart okutuldu — <strong>${cards[cardId].name}</strong> (${cardId}), Bakiye: <strong>${Number(cards[cardId].balance).toFixed(2)} ₺</strong>`);
         }
 
         function renderUserCard(cardId) {
@@ -507,7 +644,7 @@
             document.getElementById('user-card-details').innerHTML = `
                 <div class="card-visual">
                     <div class="card-visual-header">
-                        <span>KART SİSTEMİ</span>
+                        <span>KART SİSTEMİ • AKTİF</span>
                         <span>NO: ${cardId}</span>
                     </div>
                     <div style="font-size: 0.85rem; opacity: 0.85;">MEVCUT BAKİYE</div>
@@ -530,16 +667,19 @@
         function userTopUp(amount) {
             if (!activeScannedId) return;
             const cards = getCards();
-            cards[activeScannedId].balance = Number(cards[activeScannedId].balance) + amount;
+            const card = cards[activeScannedId];
+            if (!card || card.status === "passive") return;
+
+            card.balance = Number(card.balance) + amount;
             saveCards(cards);
             renderUserCard(activeScannedId);
             document.getElementById('user-feedback').innerHTML = `
                 <div class="alert alert-success">✅ Kartınıza ${amount} ₺ bakiye başarıyla yüklendi!</div>
             `;
+            addLog(`Bakiye yüklendi — <strong>${card.name}</strong> (${activeScannedId}): <strong>+${amount.toFixed(2)} ₺</strong> (Yeni bakiye: ${Number(card.balance).toFixed(2)} ₺)`);
             document.getElementById('user-card-input').focus();
         }
 
-        // Admin Paneli Fonksiyonları
         function registerCard() {
             const id = document.getElementById('new-card-id').value.trim();
             const name = document.getElementById('new-card-name').value.trim();
@@ -550,22 +690,41 @@
                 return;
             }
 
+            if (balance < 0) {
+                showAdminMsg("Başlangıç bakiyesi 0 ₺ altında olamaz.", true);
+                return;
+            }
+
             const cards = getCards();
             if (cards[id]) {
                 showAdminMsg("Bu Kart ID zaten sistemde kayıtlı!", true);
                 return;
             }
 
-            cards[id] = { name: name, balance: balance };
+            cards[id] = { name: name, balance: balance, status: "active" };
             saveCards(cards);
 
             document.getElementById('new-card-id').value = '';
             document.getElementById('new-card-name').value = '';
             document.getElementById('new-card-balance').value = '0';
             showAdminMsg(`✅ ${name} (${id}) sisteme tanımlandı.`, false);
+            addLog(`Yeni kart tanımlandı — <strong>${name}</strong> (${id}), Başlangıç bakiye: <strong>${balance.toFixed(2)} ₺</strong>`);
         }
 
-        function modifyBalance(id, delta) {
+        function toggleCardStatus(id) {
+            const cards = getCards();
+            if (!cards[id]) return;
+            const currentStatus = cards[id].status || "active";
+            const nextStatus = currentStatus === "active" ? "passive" : "active";
+            cards[id].status = nextStatus;
+            saveCards(cards);
+
+            const statusText = nextStatus === "active" ? "AKTİF" : "PASİF";
+            showAdminMsg(`🔄 ${cards[id].name} (${id}) kartı ${statusText} yapıldı.`, false);
+            addLog(`Kart durumu değişti — <strong>${cards[id].name}</strong> (${id}) → <strong>${statusText}</strong>`);
+        }
+
+        function applyBalanceChange(id, delta, reasonText = "") {
             const cards = getCards();
             if (!cards[id]) return;
             const newBal = Number(cards[id].balance) + delta;
@@ -575,23 +734,58 @@
             }
             cards[id].balance = newBal;
             saveCards(cards);
+
+            const sign = delta >= 0 ? `+${delta.toFixed(2)} ₺` : `${delta.toFixed(2)} ₺`;
+            const reasonPart = delta < 0 ? ` — Sebep: <em>${reasonText || "Belirtilmedi"}</em>` : "";
+            addLog(`Admin bakiye işlemi — <strong>${cards[id].name}</strong> (${id}): <strong>${sign}</strong> (Yeni bakiye: ${newBal.toFixed(2)} ₺)${reasonPart}`);
+        }
+
+        function adminAddBalance(id, amount) {
+            applyBalanceChange(id, amount);
+        }
+
+        function adminDeductBalance(id, amount) {
+            const cards = getCards();
+            if (!cards[id]) return;
+            const reason = prompt(`${cards[id].name} (${id}) kartından ${amount.toFixed(2)} ₺ düşürme sebebini girin:`);
+            if (reason === null) return;
+            if (!reason.trim()) {
+                showAdminMsg("Bakiye düşürürken bir sebep girmelisiniz.", true);
+                return;
+            }
+            applyBalanceChange(id, -Math.abs(amount), reason.trim());
         }
 
         function customBalanceEdit(id) {
             const cards = getCards();
+            if (!cards[id]) return;
             const amountStr = prompt(`${cards[id].name} için eklenecek veya çıkarılacak tutarı girin (Örn: 25 veya -15):`);
             if (amountStr === null) return;
             const val = parseFloat(amountStr);
-            if (isNaN(val)) return;
-            modifyBalance(id, val);
+            if (isNaN(val) || val === 0) return;
+
+            if (val < 0) {
+                const reason = prompt(`${Math.abs(val).toFixed(2)} ₺ bakiye düşürme sebebini girin:`);
+                if (reason === null) return;
+                if (!reason.trim()) {
+                    showAdminMsg("Bakiye düşürürken bir sebep girmelisiniz.", true);
+                    return;
+                }
+                applyBalanceChange(id, val, reason.trim());
+            } else {
+                applyBalanceChange(id, val);
+            }
         }
 
         function deleteCard(id) {
             const cards = getCards();
-            if (confirm(`${cards[id].name} (${id}) kartını silmek istediğinize emin misiniz?`)) {
+            if (!cards[id]) return;
+            const deletedName = cards[id].name;
+            if (confirm(`${deletedName} (${id}) kartını silmek istediğinize emin misiniz?`)) {
                 delete cards[id];
                 saveCards(cards);
                 showAdminMsg("🗑️ Kart sistemden silindi.", false);
+                addLog(`Kart silindi — <strong>${deletedName}</strong> (${id})`);
             }
         }
 
@@ -602,25 +796,36 @@
             document.getElementById('card-count').textContent = keys.length;
 
             if (keys.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#94a3b8;">Henüz kayıtlı kart yok.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8;">Henüz kayıtlı kart yok.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = keys.map(id => `
-                <tr>
-                    <td><strong>${id}</strong></td>
-                    <td>${cards[id].name}</td>
-                    <td><strong>${Number(cards[id].balance).toFixed(2)} ₺</strong></td>
-                    <td>
-                        <div class="action-group">
-                            <button class="btn btn-success btn-sm" onclick="modifyBalance('${id}', 10)">+10₺</button>
-                            <button class="btn btn-outline btn-sm" onclick="modifyBalance('${id}', -10)">-10₺</button>
-                            <button class="btn btn-outline btn-sm" onclick="customBalanceEdit('${id}')">Özel</button>
-                            <button class="btn btn-danger btn-sm" onclick="deleteCard('${id}')">Sil</button>
-                        </div>
-                    </td>
-                </tr>
-            `).join('');
+            tbody.innerHTML = keys.map(id => {
+                const card = cards[id];
+                const isActive = (card.status || "active") === "active";
+                const badgeHtml = isActive
+                    ? `<span class="status-pill status-active">Aktif</span>`
+                    : `<span class="status-pill status-passive">Pasif</span>`;
+                const toggleBtnText = isActive ? "Pasif Yap" : "Aktif Yap";
+
+                return `
+                    <tr>
+                        <td><strong>${id}</strong></td>
+                        <td>${card.name}</td>
+                        <td>${badgeHtml}</td>
+                        <td><strong>${Number(card.balance).toFixed(2)} ₺</strong></td>
+                        <td>
+                            <div class="action-group">
+                                <button class="btn btn-success btn-sm" onclick="adminAddBalance('${id}', 10)">+10₺</button>
+                                <button class="btn btn-outline btn-sm" onclick="adminDeductBalance('${id}', 10)">-10₺</button>
+                                <button class="btn btn-outline btn-sm" onclick="customBalanceEdit('${id}')">Özel</button>
+                                <button class="btn btn-warning btn-sm" onclick="toggleCardStatus('${id}')">${toggleBtnText}</button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteCard('${id}')">Sil</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         function showAdminMsg(msg, isError) {
@@ -630,12 +835,16 @@
         }
 
         function exportData() {
-            const data = localStorage.getItem(STORAGE_KEY) || "{}";
-            const blob = new Blob([data], { type: "application/json" });
+            const backup = {
+                cards: getCards(),
+                logs: getLogs(),
+                exportedAt: nowFormatted()
+            };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = "kart-verileri-yedek.json";
+            a.download = "kart-sistemi-yedek.json";
             a.click();
         }
     </script>
