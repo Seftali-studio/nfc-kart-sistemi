@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akıllı Ulaşım & Kart Sistemi</title>
+    <style>
+        :root {
+            --primary: #0066cc;
+            --primary-dark: #004c99;
+            --bg: #f0f4f8;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Sayfa Düzeni */
+        .page {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .page.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Yakında Ana Ekranı */
+        .hero-box {
+            text-align: center;
+            max-width: 550px;
+            background: var(--card-bg);
+            padding: 50px 35px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            border-top: 6px solid var(--primary);
+        }
+
+        .badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: var(--primary);
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        .hero-box h1 {
+            font-size: 2.4rem;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+
+        .hero-box p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        /* Butonlar */
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid #cbd5e1;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+        }
+
+        .btn-outline:hover {
+            background: #e2e8f0;
+            color: var(--text);
+            transform: none;
+        }
+
+        .btn-success { background: var(--success); }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger { background: var(--danger); }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-sm { padding: 6px 12px; font-size: 0.85rem; border-radius: 8px; }
+
+        /* Gizli Admin Giriş Alanı (En Altta) */
+        footer {
+            margin-top: auto;
+            padding: 40px 20px 15px;
+            text-align: center;
+        }
+
+        .secret-admin-link {
+            color: #cbd5e1;
+            font-size: 0.72rem;
+            text-decoration: none;
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.3s;
+        }
+
+        .secret-admin-link:hover {
+            color: #94a3b8;
+        }
+
+        /* Kart İşlemleri & Admin Panelleri */
+        .container {
+            width: 100%;
+            max-width: 750px;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 18px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.07);
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .scan-box {
+            background: #f8fafc;
+            border: 2px dashed #94a3b8;
+            border-radius: 14px;
+            padding: 25px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .scan-input {
+            width: 100%;
+            max-width: 320px;
+            padding: 12px 16px;
+            font-size: 1.1rem;
+            text-align: center;
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            margin-top: 12px;
+            outline: none;
+            letter-spacing: 2px;
+            font-weight: bold;
+        }
+
+        /* Kart Bilgi Ekranı */
+        .card-visual {
+            background: linear-gradient(135deg, #0052a3, #0080ff);
+            color: white;
+            padding: 25px;
+            border-radius: 16px;
+            margin-top: 20px;
+            box-shadow: 0 8px 20px rgba(0, 102, 204, 0.25);
+        }
+
+        .card-visual-header {
+            display: flex;
+            justify-content: space-between;
+            opacity: 0.85;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        .card-balance {
+            font-size: 2.3rem;
+            font-weight: 800;
+            margin: 10px 0;
+        }
+
+        .card-holder {
+            font-size: 1.1rem;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .topup-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: var(--danger);
+            border: 1px solid #fecaca;
+        }
+
+        .alert-success {
+            background: #dcfce7;
+            color: var(--success);
+            border: 1px solid #bbf7d0;
+        }
+
+        /* Form ve Tablolar */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        input[type="text"], input[type="number"], input[type="password"] {
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            width: 100%;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.95rem;
+        }
+
+        th {
+            background: #f8fafc;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .action-group {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        /* Şifre Modalı */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 360px;
+            text-align: center;
+        }
+
+        @media (max-width: 650px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .topup-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SAYFA 1: YAKINDA ANA EKRANI -->
+    <div id="page-home" class="page active">
+        <div class="hero-box">
+            <span class="badge">YENİ NESİL ULAŞIM</span>
+            <h1>Çok Yakında Hizmetinizdeyiz</h1>
+            <p>Akıllı RFID ulaşım kartı, bakiye sorgulama ve temassız geçiş altyapımız çok yakında aktif olacaktır. Mevcut kartınızla işlem yapmak için aşağıdaki butonu kullanabilirsiniz.</p>
+            <button class="btn" onclick="openUserPage()">💳 Kart İşlemleri</button>
+        </div>
+
+        <footer>
+            <span class="secret-admin-link" onclick="openPasswordModal()">• sistem yönetimi</span>
+        </footer>
+    </div>
+
+    <!-- SAYFA 2: KULLANICI KART OKUTMA & BAKİYE YÜKLEME -->
+    <div id="page-user" class="page">
+        <div class="container">
+            <div class="top-bar">
+                <h2>💳 Kart İşlem Noktası</h2>
+                <button class="btn btn-outline" onclick="showPage('page-home')">← Ana Sayfa</button>
+            </div>
+
+            <div class="scan-box">
+                <div style="font-size: 2.5rem; margin-bottom: 8px;">📡</div>
+                <h3>Lütfen Kartınızı Okutunuz</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">
+                    USB RFID okuyucuya kartınızı yaklaştırın (veya test için ID yazıp Enter'a basın)
+                </p>
+                <input type="text" id="user-card-input" class="scan-input" placeholder="Kart Bekleniyor..." autocomplete="off">
+            </div>
+
+            <div id="user-feedback"></div>
+            <div id="user-card-details"></div>
+        </div>
+    </div>
+
+    <!-- SAYFA 3: ADMIN KONTROL PANELİ -->
+    <div id="page-admin" class="page">
+        <div class="container" style="max-width: 850px;">
+            <div class="top-bar">
+                <h2>⚙️ Yetkili Kontrol Paneli</h2>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn btn-outline btn-sm" onclick="exportData()">💾 Yedek İndir</button>
+                    <button class="btn btn-outline btn-sm" onclick="showPage('page-home')">Çıkış Yap</button>
+                </div>
+            </div>
+
+            <h4 style="margin-bottom: 10px;">➕ Yeni Kart Tanımla</h4>
+            <div class="form-grid">
+                <input type="text" id="new-card-id" placeholder="Kart ID (Okutun veya yazın)">
+                <input type="text" id="new-card-name" placeholder="Ad Soyad">
+                <input type="number" id="new-card-balance" placeholder="Başlangıç Bakiye (₺)" value="0">
+                <button class="btn btn-success" onclick="registerCard()">Kaydet</button>
+            </div>
+
+            <div id="admin-feedback" style="margin-bottom: 15px;"></div>
+
+            <h4 style="margin-bottom: 10px;">📋 Tanımlı Kartlar (<span id="card-count">0</span>)</h4>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kart ID</th>
+                            <th>Ad Soyad</th>
+                            <th>Bakiye</th>
+                            <th>İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cards-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ŞİFRE SORMA MODALI -->
+    <div id="password-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h3 style="margin-bottom: 10px;">🔒 Yetkili Girişi</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 15px;">Devam etmek için yönetici şifresini girin.</p>
+            <input type="password" id="admin-pass-input" placeholder="Şifre" style="text-align: center; margin-bottom: 12px;">
+            <div id="pass-error" style="color: var(--danger); font-size: 0.85rem; margin-bottom: 10px; display: none;">Hatalı şifre!</div>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn btn-outline" onclick="closePasswordModal()">İptal</button>
+                <button class="btn" onclick="checkAdminPassword()">Giriş</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_PASSWORD = "1234";
+        const STORAGE_KEY = "rfid_bus_cards_v1";
+        let activeScannedId = null;
+
+        // Verileri Getir / Kaydet
+        function getCards() {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        }
+
+        function saveCards(cards) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+            renderAdminTable();
+        }
+
+        // Sayfa Geçişleri
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        function openUserPage() {
+            showPage('page-user');
+            document.getElementById('user-feedback').innerHTML = '';
+            document.getElementById('user-card-details').innerHTML = '';
+            const input = document.getElementById('user-card-input');
+            input.value = '';
+            setTimeout(() => input.focus(), 100);
+        }
+
+        // Şifre Modalı İşlemleri
+        function openPasswordModal() {
+            document.getElementById('password-modal').classList.add('active');
+            document.getElementById('pass-error').style.display = 'none';
+            const passInput = document.getElementById('admin-pass-input');
+            passInput.value = '';
+            setTimeout(() => passInput.focus(), 100);
+        }
+
+        function closePasswordModal() {
+            document.getElementById('password-modal').classList.remove('active');
+        }
+
+        function checkAdminPassword() {
+            const val = document.getElementById('admin-pass-input').value;
+            if (val === ADMIN_PASSWORD) {
+                closePasswordModal();
+                renderAdminTable();
+                showPage('page-admin');
+            } else {
+                document.getElementById('pass-error').style.display = 'block';
+            }
+        }
+
+        document.getElementById('admin-pass-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') checkAdminPassword();
+        });
+
+        // Kullanıcı Kart Okutma Mantığı (RFID Reader Enter gönderir)
+        document.getElementById('user-card-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const cardId = this.value.trim();
+                this.value = '';
+                if (!cardId) return;
+                processCardScan(cardId);
+            }
+        });
+
+        function processCardScan(cardId) {
+            const cards = getCards();
+            const feedback = document.getElementById('user-feedback');
+            const details = document.getElementById('user-card-details');
+
+            if (!cards[cardId]) {
+                activeScannedId = null;
+                details.innerHTML = '';
+                feedback.innerHTML = `
+                    <div class="alert alert-error">
+                        ⚠️ Bu kart (ID: ${cardId}) sisteme tanımlı değil! Lütfen yetkiliye tanımlatın.
+                    </div>
+                `;
+                return;
+            }
+
+            activeScannedId = cardId;
+            feedback.innerHTML = '';
+            renderUserCard(cardId);
+        }
+
+        function renderUserCard(cardId) {
+            const cards = getCards();
+            const card = cards[cardId];
+            if (!card) return;
+
+            document.getElementById('user-card-details').innerHTML = `
+                <div class="card-visual">
+                    <div class="card-visual-header">
+                        <span>AKILLI ULAŞIM KARTI</span>
+                        <span>NO: ${cardId}</span>
+                    </div>
+                    <div style="font-size: 0.85rem; opacity: 0.85;">MEVCUT BAKİYE</div>
+                    <div class="card-balance">${Number(card.balance).toFixed(2)} ₺</div>
+                    <div class="card-holder">👤 ${card.name}</div>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <h4>Hızlı Bakiye Yükle</h4>
+                    <div class="topup-grid">
+                        <button class="btn btn-success" onclick="userTopUp(10)">+10 ₺</button>
+                        <button class="btn btn-success" onclick="userTopUp(20)">+20 ₺</button>
+                        <button class="btn btn-success" onclick="userTopUp(50)">+50 ₺</button>
+                        <button class="btn btn-success" onclick="userTopUp(100)">+100 ₺</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function userTopUp(amount) {
+            if (!activeScannedId) return;
+            const cards = getCards();
+            cards[activeScannedId].balance = Number(cards[activeScannedId].balance) + amount;
+            saveCards(cards);
+            renderUserCard(activeScannedId);
+            document.getElementById('user-feedback').innerHTML = `
+                <div class="alert alert-success">✅ Kartınıza ${amount} ₺ bakiye başarıyla yüklendi!</div>
+            `;
+            document.getElementById('user-card-input').focus();
+        }
+
+        // Admin Paneli Fonksiyonları
+        function registerCard() {
+            const id = document.getElementById('new-card-id').value.trim();
+            const name = document.getElementById('new-card-name').value.trim();
+            const balance = parseFloat(document.getElementById('new-card-balance').value) || 0;
+
+            if (!id || !name) {
+                showAdminMsg("Lütfen Kart ID ve Ad Soyad alanlarını doldurun.", true);
+                return;
+            }
+
+            const cards = getCards();
+            if (cards[id]) {
+                showAdminMsg("Bu Kart ID zaten sistemde kayıtlı!", true);
+                return;
+            }
+
+            cards[id] = { name: name, balance: balance };
+            saveCards(cards);
+
+            document.getElementById('new-card-id').value = '';
+            document.getElementById('new-card-name').value = '';
+            document.getElementById('new-card-balance').value = '0';
+            showAdminMsg(`✅ ${name} (${id}) sisteme tanımlandı.`, false);
+        }
+
+        function modifyBalance(id, delta) {
+            const cards = getCards();
+            if (!cards[id]) return;
+            const newBal = Number(cards[id].balance) + delta;
+            if (newBal < 0) {
+                showAdminMsg("Bakiye 0 ₺ altına düşemez!", true);
+                return;
+            }
+            cards[id].balance = newBal;
+            saveCards(cards);
+        }
+
+        function customBalanceEdit(id) {
+            const cards = getCards();
+            const amountStr = prompt(`${cards[id].name} için eklenecek veya çıkarılacak tutarı girin (Örn: 25 veya -15):`);
+            if (amountStr === null) return;
+            const val = parseFloat(amountStr);
+            if (isNaN(val)) return;
+            modifyBalance(id, val);
+        }
+
+        function deleteCard(id) {
+            const cards = getCards();
+            if (confirm(`${cards[id].name} (${id}) kartını silmek istediğinize emin misiniz?`)) {
+                delete cards[id];
+                saveCards(cards);
+                showAdminMsg("🗑️ Kart sistemden silindi.", false);
+            }
+        }
+
+        function renderAdminTable() {
+            const cards = getCards();
+            const tbody = document.getElementById('cards-table-body');
+            const keys = Object.keys(cards);
+            document.getElementById('card-count').textContent = keys.length;
+
+            if (keys.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#94a3b8;">Henüz kayıtlı kart yok.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = keys.map(id => `
+                <tr>
+                    <td><strong>${id}</strong></td>
+                    <td>${cards[id].name}</td>
+                    <td><strong>${Number(cards[id].balance).toFixed(2)} ₺</strong></td>
+                    <td>
+                        <div class="action-group">
+                            <button class="btn btn-success btn-sm" onclick="modifyBalance('${id}', 10)">+10₺</button>
+                            <button class="btn btn-outline btn-sm" onclick="modifyBalance('${id}', -10)">-10₺</button>
+                            <button class="btn btn-outline btn-sm" onclick="customBalanceEdit('${id}')">Özel</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteCard('${id}')">Sil</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function showAdminMsg(msg, isError) {
+            const el = document.getElementById('admin-feedback');
+            el.innerHTML = `<div class="alert ${isError ? 'alert-error' : 'alert-success'}">${msg}</div>`;
+            setTimeout(() => el.innerHTML = '', 3500);
+        }
+
+        function exportData() {
+            const data = localStorage.getItem(STORAGE_KEY) || "{}";
+            const blob = new Blob([data], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "kart-verileri-yedek.json";
+            a.click();
+        }
+    </script>
+</body>
+</html>
