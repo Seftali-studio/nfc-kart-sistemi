@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Akıllı Ulaşım & Kart Sistemi</title>
+    <title>Kart Sistemi</title>
     <style>
         :root {
             --primary: #0066cc;
@@ -325,9 +325,9 @@
     <!-- SAYFA 1: YAKINDA ANA EKRANI -->
     <div id="page-home" class="page active">
         <div class="hero-box">
-            <span class="badge">YENİ NESİL ULAŞIM</span>
+            <span class="badge">KART SİSTEMLERİ</span>
             <h1>Çok Yakında Hizmetinizdeyiz</h1>
-            <p>Akıllı RFID ulaşım kartı, bakiye sorgulama ve temassız geçiş altyapımız çok yakında aktif olacaktır. Mevcut kartınızla işlem yapmak için aşağıdaki butonu kullanabilirsiniz.</p>
+            <p>Kart okuma ve bakiye yönetim altyapımız çok yakında aktif olacaktır. Mevcut kartınızla işlem yapmak için aşağıdaki butonu kullanabilirsiniz.</p>
             <button class="btn" onclick="openUserPage()">💳 Kart İşlemleri</button>
         </div>
 
@@ -348,7 +348,7 @@
                 <div style="font-size: 2.5rem; margin-bottom: 8px;">📡</div>
                 <h3>Lütfen Kartınızı Okutunuz</h3>
                 <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">
-                    USB RFID okuyucuya kartınızı yaklaştırın (veya test için ID yazıp Enter'a basın)
+                    RFID okuyucuya kartınızı yaklaştırın (veya test için ID yazıp Enter'a basın)
                 </p>
                 <input type="text" id="user-card-input" class="scan-input" placeholder="Kart Bekleniyor..." autocomplete="off">
             </div>
@@ -507,7 +507,7 @@
             document.getElementById('user-card-details').innerHTML = `
                 <div class="card-visual">
                     <div class="card-visual-header">
-                        <span>AKILLI ULAŞIM KARTI</span>
+                        <span>KART SİSTEMİ</span>
                         <span>NO: ${cardId}</span>
                     </div>
                     <div style="font-size: 0.85rem; opacity: 0.85;">MEVCUT BAKİYE</div>
